@@ -37,8 +37,10 @@ UPS HAT keeps the Pi up; auto-shutdown when the switched-12V voltage sensor drop
 - 2026-06: Panel thickness changed 2mm → 4mm (too flexible).
 - 2026-06: Panel raised lettering (+0.8mm): SELECT / NEXT (4.5mm, ChakraPetch) under each hole, RB250 badge (6.5mm) between the buttons; buttons moved to ±30mm to fit the badge. Lettering via matplotlib TextPath→shapely, asserted inside the plate.
 - 2026-06: FIX no ADS1115/CHT readings on Zero: Blinka 10+ needs gpiod>=2.2.2,<3 (old apt gpiod seen via system-site-packages). requirements.txt pins it, install.sh adds python3-dev, sensor error text no longer truncated (600 chars), sensor-test.sh no longer spams. Testing agent iteration_2: 8/8 pass.
+- 2026-06: STANDBY (STANDBY_MINUTES=30): ignition off 3s → standby on UPS (dark screen, miles/ride paused, 4fps); ignition on → instant resume to Ride page; timeout → safe poweroff; UPS low in standby → poweroff. Faster boot: service starts at local-fs (DefaultDependencies=no, StartLimitIntervalSec=0, plymouth quit --retain-splash), new fast-boot.sh (disables cloud-init/wait-online/etc, disable_splash, boot_delay=0, initial_turbo, quiet/logo.nologo, backups + [all] guard). RB250 Plymouth splash via setup-boot-splash.sh (now backs up boot files). Testing iteration_3: 26/27, the one minor (.bak overwrite) fixed + verified.
 
 ## Backlog
+- P0: user builds pin-5 wake circuit (needed to start after a full shutdown)
 - P0: user builds wake circuit + verifies wake from halt on bench
 - P0: user installs on Zero 2 W; verify all sensors live on bike (HT-lead RPM pickup, GPS lock with battery fitted)
 - P2: optional backlight PWM wiring for real brightness control

@@ -18,13 +18,15 @@ for u in NetworkManager-wait-online.service systemd-networkd-wait-online.service
 done
 
 echo ">> Firmware: no rainbow square, no boot delay, faster CPU during boot..."
+[ -f "$CFG.bak" ] || sudo cp "$CFG" "$CFG.bak"
+tail -n 20 "$CFG" | grep -E '^\[' | tail -1 | grep -q '^\[all\]' || echo "[all]" | sudo tee -a "$CFG" >/dev/null
 for line in disable_splash=1 boot_delay=0 initial_turbo=30; do
   key="${line%%=*}"
   grep -q "^$key=" "$CFG" && sudo sed -i "s/^$key=.*/$line/" "$CFG" || echo "$line" | sudo tee -a "$CFG" >/dev/null
 done
 
 echo ">> Kernel: quiet boot, no Raspberry Pi logos..."
-sudo cp "$CMD" "$CMD.bak"
+[ -f "$CMD.bak" ] || sudo cp "$CMD" "$CMD.bak"
 for p in quiet loglevel=3 logo.nologo; do
   grep -qw -- "$p" "$CMD" || sudo sed -i "1 s/\$/ $p/" "$CMD"
 done

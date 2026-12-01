@@ -1,0 +1,31 @@
+{
+  "summary": "Tested the RB250 native pygame dashboard headless (SDL dummy), covering the ignition-off STANDBY feature, the systemd unit, and the fast-boot/boot-splash scripts. No web app or servers. 26 of 27 tests pass: 18 of 19 new ones plus 8 of 8 from the iteration_2 regression suite. `main.py --selftest` prints SELFTEST OK. Verified with FakeSensors: (1) volt below 6V for 3s puts the app in standby, not powering_down. telemetry.paused is True, save() is called and the odo file is written, and trip/odo/ride stay frozen even with speed at 42. (2) Volt back above 6V resumes at once: standby False, page RIDE, paused False, no poweroff, and miles count again. (3) Standby still holds at 30min-1s. At 30min it starts begin_poweroff(auto) with reason 'STANDBY TIMEOUT', and the goodbye screen issues `sudo -n systemctl poweroff` (stubbed). Ignition on during the goodbye screen cancels it. (4) UPS below 10% during standby triggers 'UPS BATTERY LOW' poweroff. (5) next/select/hold are ignored in standby, and standby_screen plus countdown_overlay render at 640x480, 480x320 and 800x480. (6) STANDBY_MINUTES=0 gives poweroff with reason 'IGNITION OFF'. (7) volt None for 4000s never starts a countdown or standby. (8) A short dip is ignored and the dip timer resets. (9) main.py uses clock.tick(4 if app.standby else cfg.FPS). The service file passes `systemd-analyze verify` with placeholders substituted (rc 0, no warnings), and every required directive is present in the right section. All 3 shell scripts pass `bash -n`. I ran fast-boot.sh twice on a temp copy, with BOOT and /etc/cloud pointed at tmp dirs and sudo/systemctl stubbed. It is idempotent: each config.txt key appears once, boot_delay=1 becomes 0, cmdline stays one line, and quiet/loglevel=3/logo.nologo each appear once. It creates cloud-init.disabled. It disables only the listed non-essential units, not ssh, NetworkManager, getty or rb250. One finding: the second run overwrites cmdline.txt.bak with the already-modified cmdline.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "fast-boot.sh (cmdline backup)", "issue": "`sudo cp \"$CMD\" \"$CMD.bak\"` runs on every run, so a second run overwrites the original backup with the already-modified cmdline, and the printed 'Undo' no longer restores the original. Fix: `[ -f \"$CMD.bak\" ] || sudo cp \"$CMD\" \"$CMD.bak\"`. setup-boot-splash.sh edits cmdline.txt and config.txt without making any backup."},
+      {"endpoint": "ui.standby_screen", "issue": "'off in {m + 1} min' shows '31 min' right after entering standby (secs_left=1800 gives m=30, so 31). Cosmetic. Use math.ceil(secs_left/60)."},
+      {"endpoint": "fast-boot.sh config.txt append", "issue": "New keys are appended at the end of config.txt. If the last section is a conditional filter such as [cm4] or [pi5] rather than [all], they won't apply on the Zero 2 W. Stock Bookworm ends with [all], so it is fine by default. Safer: append '[all]' before the keys, or check the last section."}
+    ]
+  },
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": ["/app/backend/tests/test_rb250_standby.py", "/app/backend/tests/test_rb250_sensors.py", "/app/test_reports/pytest/rb250_standby_results.xml"],
+  "action_items": [
+    "fast-boot.sh: only create cmdline.txt.bak if it doesn't already exist, so 'undo' always restores the original. Consider the same backup in setup-boot-splash.sh.",
+    "Optional: standby_screen minute display should use ceil (shows 31 min at a 30 min setting)",
+    "Optional: make sure the fast-boot config.txt lines land under an [all] section"
+  ],
+  "critical_code_review_comments": [
+    "wake_from_standby sets page=RIDE but does not reset self.detail or confirm_sel. Harmless, because detail only renders on the RIDES page, but the first NEXT after wake on that page would only close a stale detail view if it had been open.",
+    "Wake needs only one smoothed sample above 6V (tau 0.4s, 0.2s polling). This is fine for the ignition switch, but a noisy floating ADC input during standby could wake the screen spuriously. A short wake debounce (e.g. 0.5s) would be more robust.",
+    "Service: with DefaultDependencies=no it starts before udev has settled and before logind. kmsdrm or gpiochip permissions may not be ready on the first try. Restart=always, RestartSec=2 and StartLimitIntervalSec=0 cover this, but expect a possible first-start failure in the journal.",
+    "Standby keeps the Pi fully running on the UPS for 30 min. Battery drain is the trade-off. UPS_LOW_PCT is a safe backstop.",
+    "Reapplying 12V after a full poweroff still won't boot the Pi without the pin-5 wake pulse circuit. This is hardware, as documented in config/WIRING."
+  ],
+  "updated_files": ["/app/backend/tests/test_rb250_standby.py"],
+  "success_rate": {"backend": "96% (26/27; the only failure is the fast-boot .bak overwrite)", "frontend": "N/A (not a web app)"},
+  "seed_data_creation": "none; the tests use tmp_path for odo, rides and boot copies; real subprocess is blocked in app tests",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run: cd /app/backend && python -m pytest tests/test_rb250_standby.py tests/test_rb250_sensors.py -n 0 -v. The standby tests use selftest.FakeSensors/_settle and patch m.subprocess with a SimpleNamespace. The fast-boot test rewrites BOOT and /etc/cloud into tmp and stubs sudo/systemctl on PATH. It runs the script twice for idempotency. systemd-analyze is available in the container. Real Pi boot timing, plymouth splash and the pin-5 wake could not be tested here."
+}

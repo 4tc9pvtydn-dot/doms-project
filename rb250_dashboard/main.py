@@ -149,6 +149,7 @@ class App:
         self.countdown = None
         self.telemetry.paused = False
         self.page = RIDE
+        self.detail = False
 
     def standby_left(self, now):
         return max(0.0, cfg.STANDBY_MINUTES * 60 - (now - self._standby_since))

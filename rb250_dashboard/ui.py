@@ -411,8 +411,8 @@ def countdown_overlay(surf, sc, secs):
 def standby_screen(surf, sc, secs_left):
     """Ignition off: screen is normally unpowered anyway - keep it dark."""
     surf.fill((0, 0, 0))
-    m = int(secs_left // 60)
-    text(surf, sc, f"STANDBY - switch on to ride   (off in {m + 1} min)", 16, FAINT,
+    m = max(1, math.ceil(secs_left / 60))
+    text(surf, sc, f"STANDBY - switch on to ride   (off in {m} min)", 16, FAINT,
          center=(400, 460))
 
 
