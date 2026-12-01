@@ -14,7 +14,8 @@ while True:
     print(f"GPS {st:6s} {used}/{heard} sats  speed {f(s.read_speed_mph(), '.1f')} mph | "
           f"RPM {f(s.read_rpm(), '.0f')} ({s.rpm_hz:.1f} pulses/s, noise {s.rpm_rejects}) | "
           f"CHT {f(s.read_cht(), '.0f')} C | FUEL {f(s.read_fuel_pct(), '.0f')} % | "
-          f"BATT {f(s.read_voltage(), '.1f')} V")
+          f"BATT {f(s.read_voltage(), '.1f')} V | "
+          f"UPS {'--' if (u := s.read_ups()) is None else f'{u[1]:.0f}% {u[0]:.2f}V'}")
     time.sleep(1)
 EOF
 echo ">> Restart the dashboard with:  sudo systemctl start rb250-dashboard"

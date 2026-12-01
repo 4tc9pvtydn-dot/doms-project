@@ -36,6 +36,7 @@ UPS HAT keeps the Pi up; auto-shutdown when the switched-12V voltage sensor drop
 - 2026-06: Panel button holes: two 12mm holes 92mm down, ±25mm from centre (SELECT left, NEXT right); BTN_D/BTN_Y/BTN_X params in make_panel.py.
 - 2026-06: Panel thickness changed 2mm → 4mm (too flexible).
 - 2026-06: Panel raised lettering (+0.8mm): SELECT / NEXT (4.5mm, ChakraPetch) under each hole, RB250 badge (6.5mm) between the buttons; buttons moved to ±30mm to fit the badge. Lettering via matplotlib TextPath→shapely, asserted inside the plate.
+- 2026-06: FIX no ADS1115/CHT readings on Zero: Blinka 10+ needs gpiod>=2.2.2,<3 (old apt gpiod seen via system-site-packages). requirements.txt pins it, install.sh adds python3-dev, sensor error text no longer truncated (600 chars), sensor-test.sh no longer spams. Testing agent iteration_2: 8/8 pass.
 
 ## Backlog
 - P0: user builds wake circuit + verifies wake from halt on bench

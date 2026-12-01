@@ -1,0 +1,26 @@
+{
+  "summary": "Tested the RB250 Lambretta native pygame dashboard (/app/rb250_dashboard) for the ADS1115 'no voltage reading' / Blinka gpiod fix. Ran headless (SDL dummy) with fake hardware modules. No web server or browser was used. 8/8 pytest pass: `main.py --selftest` prints SELFTEST OK. requirements.txt pins gpiod>=2.2.2,<3 on the line after adafruit-blinka. install.sh passes `bash -n` and its apt line includes python3-dev. _fail keeps up to 600 chars, so a 500-char message stays whole and a 900-char one is cut to 600. With fake ADS (v3 lib: no P0 attrs, int channels ch1=1.28V, ch2=2.52V), read_voltage gives 12.6 and read_fuel_pct gives 85.3%, and Telemetry.update fills volt and fuel. A Blinka RuntimeError (~270 chars) raised on `import board`: read_voltage and read_cht return None, errors keep the full message, there is no re-import inside RETRY_SECS and a retry after it, the 'not available' line prints only once, and readings recover when the hardware appears. sensor-test.sh body run in the container (real Blinka present, no board) printed each sensor error once, then plain readout lines. check_power: volt None never starts a countdown; low volt starts the countdown, then power-off after POWER_OFF_DELAY, and volt coming back cancels it (covered by the selftest). A web search confirmed Blinka 10+ enforces gpiod >=2.2.2,<3, which matches the fix.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "install.sh pip step", "issue": "pip install -r is all-or-nothing. If gpiod has to build from source and fails (no wheel, no compiler), none of the sensor libraries get installed or upgraded, and the user only sees the generic '!! sensor libraries failed' message. python3-dev does not pull in gcc. Suggest adding build-essential (or gcc) to the apt line, and/or a separate `pip install 'gpiod>=2.2.2,<3'` step with its own clear error message."},
+      {"endpoint": "sensor-test.sh", "issue": "Never calls read_ups(), so the UPS HAT (0x43) reading and any UPS error are not shown in the sensor test. This matters for diagnosing auto-shutdown."}
+    ]
+  },
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": ["/app/backend/tests/test_rb250_sensors.py", "/app/test_reports/pytest/rb250_results.xml"],
+  "action_items": [
+    "Optional: add build-essential to the install.sh apt line, or install gpiod in its own pip step with a clear error, so a failed gpiod build doesn't block the other sensor libraries",
+    "Optional: show the UPS reading (read_ups) in sensor-test.sh"
+  ],
+  "critical_code_review_comments": [
+    "sensors._ads_volts: if one channel's read fails, the whole ADS1115 is reset (_ads=None) and the other channel also returns None until the retry. This is acceptable, but a fuel-channel fault also hides battery volts, which is safe because None never triggers a shutdown.",
+    "venv --system-site-packages: the venv's gpiod comes first on sys.path, so it shadows apt python3-gpiod. This is correct. The user must re-run install.sh (or `venv/bin/pip install -r requirements.txt`) and then restart the service."
+  ],
+  "updated_files": ["/app/backend/tests/test_rb250_sensors.py"],
+  "success_rate": {"backend": "100% (8/8)", "frontend": "N/A (not a web app)"},
+  "seed_data_creation": "none; the tests use tmp_path for odo and rides files",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run: cd /app/backend && python -m pytest tests/test_rb250_sensors.py -n 0 -v. The tests inject fake board/busio/adafruit_ads1x15 modules through sys.modules, and use a meta_path finder to make `import board` raise the Blinka RuntimeError. The container has a real Blinka/platformdetect that raises 'unable to identify the board', and the app handles it fine. Real Pi hardware could not be tested here."
+}
