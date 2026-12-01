@@ -27,6 +27,7 @@ class Telemetry:
         self._dirty = False
         self.odo, self.trip = self._load()
         self.rides = RideLog()
+        self.paused = False  # standby: keep reading sensors, stop counting miles/ride time
         self._next_clock = 0.0
 
     # ---------------- miles persistence
@@ -113,6 +114,8 @@ class Telemetry:
         if self._due("ups", 2.0, now):
             self.ups = s.read_ups()
 
+        if self.paused:
+            return
         if self.speed is not None and self.speed >= cfg.MIN_MOVING_MPH:
             mi = self.speed * dt / 3600.0
             self.odo += mi

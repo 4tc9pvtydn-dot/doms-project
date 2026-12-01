@@ -1,6 +1,11 @@
 [Unit]
 Description=RB250 Dashboard
-After=multi-user.target
+# start as soon as the disks are ready - don't wait for Wi-Fi etc.
+DefaultDependencies=no
+After=local-fs.target systemd-udev-trigger.service
+Conflicts=shutdown.target
+Before=shutdown.target
+StartLimitIntervalSec=0
 
 [Service]
 Type=simple
@@ -8,6 +13,8 @@ User=__USER__
 Environment=SDL_VIDEODRIVER=kmsdrm
 Environment=PYTHONUNBUFFERED=1
 WorkingDirectory=__DIR__
+# hand the screen over from the boot logo without a black flash
+ExecStartPre=-+/usr/bin/plymouth quit --retain-splash
 ExecStart=__DIR__/venv/bin/python __DIR__/main.py --fullscreen
 Restart=always
 RestartSec=2

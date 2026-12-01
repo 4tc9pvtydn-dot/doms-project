@@ -43,6 +43,8 @@ class App:
         self.halted = False
         self._pd_since = None
         self._low_since = None
+        self.standby = False
+        self._standby_since = None
         self._auto_pd = False
         self.shutdown_reason = None
         self.countdown = None
@@ -108,6 +110,15 @@ class App:
             self.shutdown_reason = "UPS BATTERY LOW"
             self.begin_poweroff(auto=True)
             return
+        if self.standby:
+            if v is not None and not lost:
+                self.wake_from_standby()
+            elif now - self._standby_since >= cfg.STANDBY_MINUTES * 60:
+                self.standby = False
+                self.telemetry.paused = False
+                self.shutdown_reason = "STANDBY TIMEOUT"
+                self.begin_poweroff(auto=True)
+            return
         if lost:
             if self._low_since is None:
                 self._low_since = now
@@ -115,10 +126,32 @@ class App:
             self.countdown = max(0.0, left)
             if left <= 0:
                 self.shutdown_reason = "IGNITION OFF"
-                self.begin_poweroff(auto=True)
+                if cfg.STANDBY_MINUTES > 0:
+                    self.enter_standby(now)
+                else:
+                    self.begin_poweroff(auto=True)
         else:
             self._low_since = None
             self.countdown = None
+
+    def enter_standby(self, now):
+        """Ignition off: keep running on the UPS, screen dark, ready to resume instantly."""
+        self.standby = True
+        self._standby_since = now
+        self.countdown = None
+        self.confirm = False
+        self.telemetry.paused = True
+        self.telemetry.save()
+
+    def wake_from_standby(self):
+        self.standby = False
+        self._low_since = None
+        self.countdown = None
+        self.telemetry.paused = False
+        self.page = RIDE
+
+    def standby_left(self, now):
+        return max(0.0, cfg.STANDBY_MINUTES * 60 - (now - self._standby_since))
 
     # ---- input
     def tap(self, pos):
@@ -140,7 +173,7 @@ class App:
 
     def button(self, ev):
         """Handlebar buttons: 'next' page, 'select' = move highlight, 'hold' = open/press."""
-        if self.powering_down or self.halted:
+        if self.powering_down or self.halted or self.standby:
             return
         if self.confirm:
             if ev == "select" or ev == "next":
@@ -181,6 +214,9 @@ class App:
             return
         if self.halted:
             ui.halted_screen(surf, sc)
+            return
+        if self.standby:
+            ui.standby_screen(surf, sc, self.standby_left(time.monotonic()))
             return
         if self.powering_down:
             ui.goodbye_screen(surf, sc)
@@ -254,7 +290,7 @@ def main():
 
     running = True
     while running:
-        dt = min(clock.tick(cfg.FPS) / 1000.0, 0.1)
+        dt = min(clock.tick(4 if app.standby else cfg.FPS) / 1000.0, 0.5)
         now = time.time()
         for e in pygame.event.get():
             if e.type == pygame.QUIT:

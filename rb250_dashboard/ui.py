@@ -403,8 +403,17 @@ def goodbye_screen(surf, sc):
 def countdown_overlay(surf, sc, secs):
     col = (200, 30, 30) if blink(2) else (120, 10, 10)
     pygame.draw.rect(surf, col, sc.r(0, 180, 800, 120))
-    text(surf, sc, "IGNITION OFF - SHUTTING DOWN", 28, WHITE, center=(400, 222))
+    msg = "IGNITION OFF - STANDBY" if cfg.STANDBY_MINUTES > 0 else "IGNITION OFF - SHUTTING DOWN"
+    text(surf, sc, msg, 28, WHITE, center=(400, 222))
     text(surf, sc, f"{secs:.0f}s  (switch on to cancel)", 20, WHITE, center=(400, 266))
+
+
+def standby_screen(surf, sc, secs_left):
+    """Ignition off: screen is normally unpowered anyway - keep it dark."""
+    surf.fill((0, 0, 0))
+    m = int(secs_left // 60)
+    text(surf, sc, f"STANDBY - switch on to ride   (off in {m + 1} min)", 16, FAINT,
+         center=(400, 460))
 
 
 def confirm_overlay(surf, sc):

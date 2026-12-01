@@ -53,8 +53,9 @@ Change limits in `config.py`, then `sudo systemctl restart rb250-dashboard`.
 | Ride log on a computer | copy `~/.rb250/rides.csv` (opens in Excel) |
 | Logs / errors | `journalctl -u rb250-dashboard -b` |
 | Restart | `sudo systemctl restart rb250-dashboard` |
+| Faster boot (run once) | `bash fast-boot.sh` then `sudo reboot` |
 | Wrong screen picture | `bash set-screen.sh 480x320` (or `800x480`, `auto`) |
-| RB250 boot logo (optional) | `bash setup-boot-splash.sh` |
+| RB250 boot logo instead of the Raspberry Pi screen | `bash setup-boot-splash.sh` |
 
 ## Laptop test
 `python main.py` (N = NEXT, Space = SELECT, Enter = hold) · `python main.py --selftest` · `python main.py --preview`

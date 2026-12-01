@@ -79,7 +79,9 @@ def run():
     assert theme.fuel_color(30) == theme.AMBER
     assert theme.fuel_color(50) == theme.GREEN
 
-    # ignition off -> countdown -> goodbye -> poweroff command
+    # ignition off -> countdown -> goodbye -> poweroff command (standby disabled)
+    standby_cfg = cfg.STANDBY_MINUTES
+    cfg.STANDBY_MINUTES = 0
     fs = FakeSensors()
     app = _app(fs)
     _settle(app)
@@ -138,6 +140,49 @@ def run():
     _settle(app, 1.0)
     app.check_power(61.0)
     assert app.powering_down and app.shutdown_reason == "UPS BATTERY LOW"
+    cfg.STANDBY_MINUTES = standby_cfg
+
+    # standby: ignition off -> standby (no shutdown), back on -> instant resume
+    cfg.STANDBY_MINUTES = 30
+    fs = FakeSensors()
+    app = _app(fs)
+    _settle(app)
+    app.page = m.SETTINGS
+    fs.v["volt"] = 0.4
+    _settle(app, 1.0)
+    app.check_power(100.0)
+    app.check_power(100.0 + cfg.POWER_OFF_DELAY + 0.1)
+    assert app.standby and not app.powering_down, "ignition off should go to standby"
+    trip0 = app.telemetry.trip
+    _settle(app, 2.0)
+    assert app.telemetry.trip == trip0, "miles must not count in standby"
+    app.draw(screen, sc, 500.0)
+    app.button("next")
+    assert app.standby, "buttons must not wake standby"
+    app.check_power(100.0 + 20 * 60)
+    assert app.standby, "still in standby at 20 min"
+    fs.v["volt"] = 13.4
+    _settle(app, 1.0)
+    app.check_power(100.0 + 21 * 60)
+    assert not app.standby and not app.powering_down and app.page == m.RIDE, "should resume"
+    # standby timeout -> real shutdown
+    fs.v["volt"] = 0.4
+    _settle(app, 1.0)
+    app.check_power(5000.0)
+    app.check_power(5000.0 + cfg.POWER_OFF_DELAY + 0.1)
+    assert app.standby
+    app.check_power(5000.0 + cfg.POWER_OFF_DELAY + 0.1 + 30 * 60 + 1)
+    assert app.powering_down and app.shutdown_reason == "STANDBY TIMEOUT"
+    # UPS low during standby -> shut down early
+    fs2 = FakeSensors(ups=(3.45, 6.0))
+    app = _app(fs2)
+    _settle(app, 2.5)
+    fs2.v["volt"] = 0.4
+    _settle(app, 1.0)
+    app.enter_standby(10.0)
+    app.check_power(11.0)
+    assert app.powering_down and app.shutdown_reason == "UPS BATTERY LOW"
+    cfg.STANDBY_MINUTES = standby_cfg
 
     # miles survive a restart
     app2 = _app(FakeSensors(speed=0.0))
@@ -240,7 +285,7 @@ def run():
     assert theme.cover_image("shutdown_screen.jpg", 480, 320) is not None
     pygame.quit()
     print("SELFTEST OK - 640x480/480x320/800x480 render, buttons, live/missing sensors, "
-          "traffic lights, ignition-off shutdown, miles saved")
+          "traffic lights, ignition-off standby + shutdown, miles saved")
     return 0
 
 

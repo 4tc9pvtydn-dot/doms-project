@@ -58,7 +58,8 @@ RPM_SMOOTH = 0.25
 # ======================================================================
 POWER_LOSS_SHUTDOWN = True
 POWER_LOSS_VOLTS = 6.0     # below this = ignition off
-POWER_OFF_DELAY = 3.0      # seconds below before shutting down (ignores dips)
+POWER_OFF_DELAY = 3.0      # seconds below before acting (ignores dips)
+STANDBY_MINUTES = 30       # stay ready on UPS power this long (fuel/coffee stops), then shut down. 0 = shut down straight away
 ALLOW_SHUTDOWN = True
 
 # ======================================================================

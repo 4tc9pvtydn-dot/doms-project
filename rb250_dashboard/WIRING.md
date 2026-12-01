@@ -61,9 +61,11 @@ sender ground wire ── GND
 
 ## UPS HAT + auto shutdown
 - The UPS HAT powers the Pi; its input comes from your 12V→5V converter on the switched supply.
-- Ignition off → voltage sensor (A2) drops below 6V → 3s countdown on screen
-  → goodbye screen → Pi shuts down safely on UPS power.
-- Ignition back on during the countdown or goodbye screen cancels it.
+- Ignition off → voltage sensor (A2) drops below 6V → after 3s the Pi goes into
+  **STANDBY** on UPS power (screen dark, miles/ride time paused).
+- Ignition back on within **30 minutes** (STANDBY_MINUTES) → dashboard is back instantly, no boot.
+- Still off after 30 minutes → goodbye screen → safe shutdown. To start again after that,
+  the Pi needs the wake wire below (or flick the UPS HAT switch off/on).
 - UPS battery % shows on the Settings page. If the Pi is ever running on UPS
   battery and it drops below 10%, it shuts down safely by itself.
 
