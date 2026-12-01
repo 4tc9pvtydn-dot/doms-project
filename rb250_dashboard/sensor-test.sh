@@ -15,8 +15,6 @@ while True:
           f"RPM {f(s.read_rpm(), '.0f')} ({s.rpm_hz:.1f} pulses/s, noise {s.rpm_rejects}) | "
           f"CHT {f(s.read_cht(), '.0f')} C | FUEL {f(s.read_fuel_pct(), '.0f')} % | "
           f"BATT {f(s.read_voltage(), '.1f')} V")
-    for k, v in s.errors.items():
-        print(f"   !! {k}: {v}")
     time.sleep(1)
 EOF
 echo ">> Restart the dashboard with:  sudo systemctl start rb250-dashboard"

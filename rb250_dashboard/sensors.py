@@ -48,7 +48,7 @@ class Sensors:
         self._open_gps()
 
     def _fail(self, name, e):
-        msg = " ".join(str(e).split())[:140]
+        msg = " ".join(str(e).split())[:600]
         if self.errors.get(name) != msg:
             print(f"[sensors] {name} not available ({msg})")
         self.errors[name] = msg

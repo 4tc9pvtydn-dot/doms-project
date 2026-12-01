@@ -13,7 +13,7 @@ sudo rm -f /etc/systemd/system/rb252-dashboard.service /etc/sudoers.d/rb252-shut
 echo ">> Installing system packages..."
 sudo apt-get update
 sudo apt-get install -y python3-pygame python3-serial python3-venv python3-gpiozero \
-  python3-lgpio i2c-tools libsdl2-2.0-0 libsdl2-ttf-2.0-0 libsdl2-image-2.0-0
+  python3-lgpio python3-dev i2c-tools libsdl2-2.0-0 libsdl2-ttf-2.0-0 libsdl2-image-2.0-0
 
 echo ">> Screen + touch permissions for $USER_NAME..."
 sudo usermod -aG video,render,input,tty,gpio,i2c,spi,dialout "$USER_NAME" 2>/dev/null || \
